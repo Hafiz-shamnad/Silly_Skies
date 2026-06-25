@@ -7,7 +7,7 @@ import javax.swing.*;
 public class EntryUI extends JFrame {
 
   public EntryUI() {
-    setTitle("Silly Skies");
+    setTitle("Silly Sky");
     setSize(1380, 720);
     setDefaultCloseOperation(EXIT_ON_CLOSE);
     setLocationRelativeTo(null); // Center the frame on the screen
