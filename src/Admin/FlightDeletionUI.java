@@ -6,7 +6,6 @@ import javax.swing.*;
 import Jdbc_Connection.DatabaseConnection;
 
 public class FlightDeletionUI extends JFrame {
-  private Connection connection;
 
   public FlightDeletionUI() {
     setTitle("Delete Flight");
@@ -79,10 +78,11 @@ public class FlightDeletionUI extends JFrame {
     // Action Listener
     deleteButton.addActionListener(
         _ -> {
-          String flightNumber = flightNumberField.getText();
-
-          // Perform flight deletion logic here
-          deleteFlight(flightNumber);
+          try {
+            deleteFlight(flightNumberField.getText().trim(), Integer.parseInt(travelField.getText().trim()));
+          } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "The travel ID must be a number.");
+          }
         });
 
     gobackButton.addActionListener(_ -> {
@@ -93,31 +93,43 @@ public class FlightDeletionUI extends JFrame {
     add(panel);
   }
 
-  // Method to delete flight from the database
-  private void deleteFlight(String flightNumber) {
-    try {
-      if (connection == null || connection.isClosed()) {
-        connection = DatabaseConnection.getConnection();
-      }
-      if (connection != null) {
-        String deleteQuery = "DELETE FROM flight_details WHERE flight_num = ?";
-        try (PreparedStatement preparedStatement = connection.prepareStatement(deleteQuery)) {
-          preparedStatement.setString(1, flightNumber);
-          int rowsDeleted = preparedStatement.executeUpdate();
-
-          if (rowsDeleted > 0) {
-            String message = "Flight with flight number " + flightNumber + " has been deleted.";
-            JOptionPane.showMessageDialog(null, message);
-          } else {
-            JOptionPane.showMessageDialog(null, "Flight not found with flight number " + flightNumber + ".");
-          }
+  // Deletes one scheduled journey and its bookings. The aircraft itself stays.
+  private void deleteFlight(String flightNumber, int travelId) {
+    try (Connection connection = DatabaseConnection.getConnection()) {
+      connection.setAutoCommit(false);
+      try (PreparedStatement count = connection.prepareStatement(
+              "SELECT COUNT(*) FROM ticket_details WHERE travel_id = ?");
+          PreparedStatement tickets = connection.prepareStatement(
+              "DELETE FROM ticket_details WHERE travel_id = ?");
+          PreparedStatement travel = connection.prepareStatement(
+              "DELETE FROM travel_details WHERE travel_id = ? AND flight_num = ?")) {
+        count.setInt(1, travelId);
+        int booked;
+        try (ResultSet result = count.executeQuery()) {
+          result.next();
+          booked = result.getInt(1);
         }
-      } else {
-        JOptionPane.showMessageDialog(null, "Failed to establish connection to the database.");
+        int answer = JOptionPane.showConfirmDialog(this,
+            "Delete this flight and its " + booked + " booking(s)?", "Delete Flight", JOptionPane.YES_NO_OPTION);
+        if (answer != JOptionPane.YES_OPTION) {
+          return;
+        }
+
+        tickets.setInt(1, travelId);
+        tickets.executeUpdate();
+        travel.setInt(1, travelId);
+        travel.setString(2, flightNumber);
+        if (travel.executeUpdate() == 0) {
+          connection.rollback(); // wrong flight number: keep the bookings
+          JOptionPane.showMessageDialog(this, "No flight matches those details.");
+          return;
+        }
+        connection.commit();
+        JOptionPane.showMessageDialog(this, "Flight " + flightNumber + " (travel ID " + travelId + ") has been deleted.");
       }
     } catch (SQLException ex) {
       ex.printStackTrace();
-      JOptionPane.showMessageDialog(null, "Error deleting flight: " + ex.getMessage());
+      JOptionPane.showMessageDialog(this, "Error deleting flight: " + ex.getMessage());
     }
   }
 

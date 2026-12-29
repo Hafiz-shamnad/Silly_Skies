@@ -8,7 +8,6 @@ import java.sql.*;
 
 public class CancelFlightUI extends JFrame {
 
-    private Connection connection; // Declare a Connection object
 
     public CancelFlightUI() {
         setTitle("Cancel Flight");
@@ -109,60 +108,42 @@ public class CancelFlightUI extends JFrame {
         confirmButton.addActionListener(_ -> {
             String bookingID = ticketIdField.getText();
             // Perform cancellation logic
-            cancelBooking(bookingID);
+            cancelBooking(bookingID, nameField.getText(), passportField.getText());
         });
 
         goBackButton.addActionListener(_ -> {
             // Close the window
             dispose();
-            // Close the connection if it's open
-            try {
-                if (connection != null && !connection.isClosed()) {
-                    connection.close();
-                    System.out.println("Connection closed."); // Log connection status
-                }
-            } catch (SQLException ex) {
-                ex.printStackTrace();
-                JOptionPane.showMessageDialog(null, "Error occurred while closing the connection: " + ex.getMessage());
-            } finally {
-                new UserEntryUI().setVisible(true);
-            }
+            new UserEntryUI().setVisible(true);
         });
 
         add(panel);
     }
 
-    private void cancelBooking(String bookingID) {
-        // Perform cancellation logic with the database
-        try {
-            // Open the connection if it's not open
-            if (connection == null || connection.isClosed()) {
-                connection = DatabaseConnection.getConnection();
-            }
-
-            String deleteQuery = "DELETE FROM ticket_details WHERE ticket_number = ?";
-            try (PreparedStatement preparedStatement = connection.prepareStatement(deleteQuery)) {
-                // Set the parameter for the prepared statement
-                preparedStatement.setString(1, bookingID);
-
-                // Execute the query
-                int rowsAffected = preparedStatement.executeUpdate();
-
-                if (rowsAffected > 0) {
-                    JOptionPane.showMessageDialog(null, "Booking with ID " + bookingID + " canceled successfully.");
-                    String updateQuery = "UPDATE travel_details SET available_seats = available_seats + 1 WHERE travel_id = ?";
-                    try (PreparedStatement preparedStatement2 = connection.prepareStatement(updateQuery)) {
-                        // Set parameter for the prepared statement
-                        preparedStatement2.setString(1, bookingID);
-                        // Execute the SQL query
-                        preparedStatement2.executeUpdate();
-                    }
-                } else {
-                    JOptionPane.showMessageDialog(null, "No booking found with ID " + bookingID + ".");
+    /** Deletes the ticket and frees its seat. The name and passport must match the ticket. */
+    private void cancelBooking(String ticketNumber, String name, String passport) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setAutoCommit(false);
+            String match = " WHERE ticket_number = ? AND passenger_name = ? AND passport_number = ?";
+            try (PreparedStatement freeSeat = connection.prepareStatement(
+                    "UPDATE travel_details SET available_seats = available_seats + 1 "
+                            + "WHERE travel_id = (SELECT travel_id FROM ticket_details" + match + ")");
+                    PreparedStatement delete = connection.prepareStatement("DELETE FROM ticket_details" + match)) {
+                for (PreparedStatement statement : new PreparedStatement[] { freeSeat, delete }) {
+                    statement.setString(1, ticketNumber.trim());
+                    statement.setString(2, name.trim());
+                    statement.setString(3, passport.trim());
+                }
+                freeSeat.executeUpdate();
+                if (delete.executeUpdate() == 0) {
+                    connection.rollback();
+                    JOptionPane.showMessageDialog(null, "No booking matches those details.");
+                    return;
                 }
             }
+            connection.commit();
+            JOptionPane.showMessageDialog(null, "Booking " + ticketNumber.trim() + " canceled.");
         } catch (SQLException ex) {
-            ex.printStackTrace();
             JOptionPane.showMessageDialog(null, "Error occurred while canceling the booking: " + ex.getMessage());
         }
     }

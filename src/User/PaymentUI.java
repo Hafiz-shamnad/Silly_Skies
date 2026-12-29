@@ -6,8 +6,6 @@ import java.awt.*;
 import java.sql.*;
 
 public class PaymentUI extends JFrame {
-    Connection connection = null;
-
     public PaymentUI() {
         setTitle("Payment");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -64,46 +62,23 @@ public class PaymentUI extends JFrame {
             String cardNumber = cardNumberField.getText();
             String expiryDate = expiryDateField.getText();
             String cvv = cvvField.getText();
-            // Database connection
-
-            try {
-                // Establish database connection
-                connection = DatabaseConnection.getConnection();
-
-                // Create SQL query to insert payment details into the database
-                String sql = "INSERT INTO payments (card_number, expiry_date, cvv) VALUES (?, ?, ?)";
-                PreparedStatement statement = connection.prepareStatement(sql);
-                statement.setString(1, cardNumber);
-                statement.setString(2, expiryDate);
-                statement.setString(3, cvv);
-
-                // Execute the insert query
-                int rowsInserted = statement.executeUpdate();
-
-                if (rowsInserted > 0) {
-                    JOptionPane.showMessageDialog(null, """
-                                            String message = "Payment successful!\\n" +
-                                                    "Card Number: " + cardNumber + "\\n" +
-                                                    "Expiry Date: " + expiryDate + "\\n" +
-                                                    "CVV: " + cvv;
-                            Payment details inserted successfully!""");
-                } else {
-                    JOptionPane.showMessageDialog(null, "Failed to insert payment details.");
-                }
-            } catch (SQLException ex) {
-                ex.printStackTrace();
-                JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
-            } finally {
-                try {
-                    // Close the database connection
-                    if (connection != null) {
-                        connection.close();
-                    }
-                } catch (SQLException ex) {
-                    ex.printStackTrace();
-                }
+            if (!cardNumber.replace(" ", "").matches("\\d{12,19}") || !expiryDate.matches("\\d{2}/\\d{2}") || !cvv.matches("\\d{3,4}")) {
+                JOptionPane.showMessageDialog(null, "Check the card number, expiry date (MM/YY) and CVV.");
+                return;
             }
-            // For demonstration, just displaying a message
+
+            // Demo only: no money moves, and only the last four digits are saved
+            String digits = cardNumber.replace(" ", "");
+            String sql = "INSERT INTO payments (card_last4) VALUES (?)";
+            try (Connection connection = DatabaseConnection.getConnection();
+                    PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, digits.substring(digits.length() - 4));
+                statement.executeUpdate();
+                JOptionPane.showMessageDialog(null, "Demo payment recorded. No money was charged.");
+                dispose();
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
+            }
         });
 
         cancelButton.addActionListener(_ -> {

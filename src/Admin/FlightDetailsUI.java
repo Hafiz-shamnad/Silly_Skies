@@ -3,8 +3,9 @@ package Admin;
 import static Jdbc_Connection.DatabaseConnection.getConnection;
 
 import java.awt.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 import javax.swing.*;
 
 public class FlightDetailsUI extends JFrame {
@@ -118,29 +119,14 @@ public class FlightDetailsUI extends JFrame {
           String luggage = luggageField.getText();
           String capacity = passengerCapacityField.getText();
 
-          String sql = "INSERT INTO flight_details (flight_num, model,luggage_capacity,passenger_capacity)\n" +
-              "VALUES (" +
-              '"' +
-              flightNumber +
-              '"' +
-              ", " +
-              '"' +
-              flightModel +
-              '"' +
-              ", " +
-              '"' +
-              luggage +
-              '"' +
-              ", " +
-              '"' +
-              capacity +
-              '"' +
-              ");";
-          System.out.println(sql);
-          // Try-with-resources to automatically close resources
-          try (Statement statement = getConnection().createStatement()) {
-            // Execute the INSERT query
-            int rowsAffected = statement.executeUpdate(sql);
+          String sql = "INSERT INTO flight_details (flight_num, model, luggage_capacity, passenger_capacity) VALUES (?, ?, ?, ?)";
+          try (Connection connection = getConnection();
+              PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, flightNumber);
+            statement.setString(2, flightModel);
+            statement.setString(3, luggage);
+            statement.setString(4, capacity);
+            int rowsAffected = statement.executeUpdate();
 
             // Check if any rows were affected
             if (rowsAffected > 0) {
@@ -150,20 +136,19 @@ public class FlightDetailsUI extends JFrame {
                       "Flight Number: " +
                       flightNumber +
                       "\n" +
-                      "Departure Location: " +
+                      "Model: " +
                       flightModel +
                       "\n" +
-                      "Arrival Location: " +
+                      "Luggage Capacity: " +
                       luggage +
                       "\n" +
-                      "Departure Time: " +
+                      "Passenger Capacity: " +
                       capacity);
             } else {
               System.out.println("Failed to insert data.");
             }
           } catch (SQLException ex) {
-            ex.printStackTrace();
-            // Handle SQL exceptions
+            JOptionPane.showMessageDialog(null, "Could not save the flight: " + ex.getMessage());
           }
         });
 

@@ -1,119 +1,63 @@
 # Silly Skies
 
-## Overview
-Silly Skies is an airline management system developed using Java and MySQL. It provides comprehensive features to manage airline operations, including booking management, flight scheduling, passenger information, and more. This README file outlines the installation, usage, and contribution guidelines for the Silly Skies project.
+A desktop app for a small airline: passengers book flights, and staff manage flights and bookings. Built with Java Swing and MySQL.
 
-## Features
-- **User Authentication**: Secure login and registration system for passengers and staff.
-- **Flight Management**: Schedule, update, and manage flights.
-- **Booking System**: Book, cancel, and manage reservations.
-- **Passenger Management**: Manage passenger details and booking history.
-- **Payment Processing**: Integrate with payment gateways for booking payments.
-- **Reporting**: Generate reports for flights, bookings, and financials.
-- **Admin Panel**: Manage airline operations, including staff and aircraft.
+![Booking a flight](docs/booking.png)
 
-## Installation
+## What it does
 
-### Prerequisites
-- Java Development Kit (JDK) 8 or higher
-- Apache Maven (for dependency management)
-- MySQL Server
-- Git
+| Who | Can do |
+| --- | --- |
+| Passenger | Create an account, book a flight, cancel a booking, try the demo payment screen |
+| Employee | Book for a passenger, look up and edit passengers |
+| Admin | Add aircraft and flights, delete flights, look up passengers, manage employee accounts |
 
-### Steps
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/sillyskies.git
-   cd sillyskies
-   ```
+![Start screen](docs/home.png)
 
-2. **Set up the MySQL database**
-   - Create a new MySQL database:
-     ```sql
-     CREATE DATABASE sillyskies;
-     ```
-   - Import the database schema:
-     ```bash
-     mysql -u yourusername -p sillyskies < database/schema.sql
-     ```
+## Run it
 
-3. **Configure the application**
-   - Update the `src/main/resources/application.properties` file with your MySQL database credentials:
-     ```properties
-     spring.datasource.url=jdbc:mysql://localhost:3306/sillyskies
-     spring.datasource.username=yourusername
-     spring.datasource.password=yourpassword
-     ```
+You need JDK 22 or newer, MySQL 8, and the [MySQL Connector/J](https://dev.mysql.com/downloads/connector/j/) JAR saved as `lib/mysql-connector-j.jar`.
 
-4. **Build the project**
-   ```bash
-   mvn clean install
-   ```
+1. Get the code: `git clone https://github.com/Hafiz-shamnad/Silly_Skies.git`, then `cd Silly_Skies`
+2. Choose a password in `database/schema.sql`, then load the file: `mysql -u root -p < database/schema.sql`
+3. Set `DB_PASSWORD` to the same password (`DB_URL` and `DB_USER` can be set too)
+4. Compile and start. On Linux or macOS:
 
-5. **Run the application**
-   ```bash
-   mvn spring-boot:run
-   ```
+```bash
+javac -encoding UTF-8 -d out -cp lib/mysql-connector-j.jar $(find src -name "*.java")
+java -cp "out:src:lib/mysql-connector-j.jar" EntryUI
+```
 
-## Usage
-1. **Login or Register**
-   - Access the application at `http://localhost:8080`.
-   - Log in with your credentials or create a new account.
+In Windows PowerShell:
 
-2. **Manage Flights**
-   - Use the admin panel to schedule, update, and manage flights.
+```powershell
+javac -encoding UTF-8 -d out -cp lib/mysql-connector-j.jar (Get-ChildItem src -Recurse -Filter *.java).FullName
+java -cp "out;src;lib/mysql-connector-j.jar" EntryUI
+```
 
-3. **Book Flights**
-   - Search for available flights and book tickets.
+New accounts are passengers. To make the first admin, create an account in the app and run:
 
-4. **Manage Bookings**
-   - View and manage your bookings through the user dashboard.
+```sql
+UPDATE silly_skies.users SET user_type = 'admin' WHERE username = 'your-username';
+```
 
-5. **Generate Reports**
-   - Access the reports section to generate and view various reports on flights and bookings.
+## How it works
 
-## Contributing
+- Each screen is one class, grouped in `src/Admin`, `src/Employee` and `src/User`
+- A booking runs as one transaction: it checks for a free seat, assigns the seat number and saves the ticket, so a flight can't be overbooked
+- Cancelling needs the ticket number, name and passport number, and frees the seat
 
-### How to Contribute
-1. **Fork the repository**
-   - Click on the "Fork" button on the top right of the repository page.
+## Security
 
-2. **Clone your fork**
-   ```bash
-   git clone https://github.com/yourusername/sillyskies.git
-   cd sillyskies
-   ```
+- Passwords are stored as salted PBKDF2 hashes
+- All database queries use parameters, which prevents SQL injection
+- The payment screen is a demo. It charges nothing and keeps only the last four digits
 
-3. **Create a branch**
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
+## Limits
 
-4. **Make your changes and commit**
-   ```bash
-   git commit -m "Add your commit message here"
-   ```
-
-5. **Push to your fork**
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-
-6. **Create a pull request**
-   - Go to the original repository and create a pull request from your forked repository.
-
-### Code of Conduct
-We expect all contributors to adhere to our [Code of Conduct](CODE_OF_CONDUCT.md). Please read it to understand the expected behavior when interacting with the project.
+- The app connects straight to MySQL, so everyone who runs it needs the database password. A public version would need a server in between
+- There are no automated tests
 
 ## License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## Acknowledgements
-- Java and MySQL for providing the foundational technologies for this project.
-
-## Contact
-For any inquiries or issues, please contact us at [connectme.hafiz@gmail.com](mailto:connectme.hafiz@gmail.com).
-
----
-
-Thank you for using Silly Skies! We hope it helps streamline your airline management processes.
+[BSD 2-Clause](LICENSE)

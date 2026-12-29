@@ -4,35 +4,23 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-public class DatabaseConnection {
+/** Opens connections with the settings from DB_URL, DB_USER and DB_PASSWORD. */
+public final class DatabaseConnection {
 
-  // JDBC URL, username, and password of MySQL server
-  public static final String JDBC_URL = "jdbc:mysql://localhost:3306/silly_skies";
-  private static final String USERNAME = "user";
-  private static final String PASSWORD = "User@2024";
+    private static final String URL = setting("DB_URL", "jdbc:mysql://localhost:3306/silly_skies");
+    private static final String USER = setting("DB_USER", "silly_skies");
+    private static final String PASSWORD = setting("DB_PASSWORD", "");
 
-  // Database connection instance
-  private static Connection connection;
-
-  // Private constructor to prevent instantiation from outside
-  public DatabaseConnection() {
-    try {
-      // Load the MySQL JDBC driver
-      Class.forName("com.mysql.cj.jdbc.Driver");
-      // Establish the connection
-      connection = DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD);
-    } catch (ClassNotFoundException | SQLException e) {
-      e.printStackTrace();
-      // Handle exceptions appropriately
+    private DatabaseConnection() {
     }
-  }
 
-  // Static method to get the database connection instance
-  public static Connection getConnection() {
-    // Create a new connection instance if it's not already created
-    if (connection == null) {
-      new DatabaseConnection();
+    private static String setting(String name, String fallback) {
+        String value = System.getenv(name);
+        return value == null || value.isBlank() ? fallback : value;
     }
-    return connection;
-  }
+
+    /** Returns a new connection. The caller closes it. */
+    public static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASSWORD);
+    }
 }

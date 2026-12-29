@@ -1,29 +1,12 @@
-### IntelliJ IDEA ###
+# Compiled code
 out/
-!**/src/main/**/out/
-!**/src/test/**/out/
+*.class
 
-### Eclipse ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-bin/
-!**/src/main/**/bin/
-!**/src/test/**/bin/
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-
-### VS Code ###
+# Editors
+.idea/
+*.iml
 .vscode/
-
-### Mac OS ###
 .DS_Store
+
+# MySQL driver
+lib/*.jar

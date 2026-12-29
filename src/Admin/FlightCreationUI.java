@@ -136,7 +136,13 @@ public class FlightCreationUI extends JFrame {
 
     // Action Listener
     createButton.addActionListener(_ -> {
-      int travelId = Integer.parseInt(travelIdField.getText());
+      int travelId;
+      try {
+        travelId = Integer.parseInt(travelIdField.getText().trim());
+      } catch (NumberFormatException ex) {
+        JOptionPane.showMessageDialog(null, "Travel ID must be a number.");
+        return;
+      }
       String departure = departureField.getText();
       String arrival = arrivalField.getText();
       String departureTime = departureTimeField.getText();
@@ -176,7 +182,7 @@ public class FlightCreationUI extends JFrame {
                 }
               }
             } else {
-              System.out.println("Flight number not found.");
+              JOptionPane.showMessageDialog(null, "Flight number not found. Add the aircraft first.");
             }
           }
         }

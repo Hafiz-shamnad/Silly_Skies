@@ -11,7 +11,6 @@ import java.util.Vector;
 public class FlightBookingUI extends JFrame {
     private String travelId;
     private final JTable flightTable;
-    private Connection connection;
 
     public FlightBookingUI() {
         setTitle("Flight Booking");
@@ -131,9 +130,8 @@ public class FlightBookingUI extends JFrame {
         });
 
         cancelButton.addActionListener(_ -> {
-            // Close the window and the connection
+            // Close the window
             dispose();
-            closeConnection();
         });
 
         // Populate flight list
@@ -142,8 +140,7 @@ public class FlightBookingUI extends JFrame {
     }
 
     private void populateFlightTable() {
-        try {
-            connection = DatabaseConnection.getConnection();
+        try (Connection connection = DatabaseConnection.getConnection()) {
             String query = "SELECT * FROM travel_details";
             try (PreparedStatement statement = connection.prepareStatement(query);
                     ResultSet resultSet = statement.executeQuery()) {
@@ -175,73 +172,45 @@ public class FlightBookingUI extends JFrame {
         }
     }
 
+    /** Takes a seat and creates the ticket in one transaction, so a flight can't be overbooked. */
     private void bookFlight(String passengerName, String passportNumber) {
-        // Perform booking logic with the database
-        // Perform booking logic with the database
-        try {
-            String insertQuery = "INSERT INTO ticket_details (passenger_name, passport_number) VALUES (?, ?)";
-            try (PreparedStatement preparedStatement = connection.prepareStatement(insertQuery,
-                    Statement.RETURN_GENERATED_KEYS)) {
-                // Set parameters for the prepared statement
-                preparedStatement.setString(1, passengerName);
-                preparedStatement.setString(2, passportNumber);
-
-                // Execute the SQL query
-                int rowsAffected = preparedStatement.executeUpdate();
-
-                // Check if the insertion was successful
-                if (rowsAffected > 0) {
-                    // Retrieve the generated ticket number
-                    try (ResultSet generatedKeys = preparedStatement.getGeneratedKeys()) {
-                        if (generatedKeys.next()) {
-                            int ticketNumber = generatedKeys.getInt(1);
-                            // Display the ticket number to the user
-                            JOptionPane.showMessageDialog(null, "Booking confirmed! Ticket Number: " + ticketNumber);
-
-                            // Update the available seats in the travel_details table
-                            String updateQuery = "UPDATE travel_details SET available_seats = available_seats - 1 WHERE travel_id = ?";
-                            try (PreparedStatement preparedStatement2 = connection.prepareStatement(updateQuery)) {
-                                // Set parameter for the prepared statement
-                                preparedStatement2.setString(1, travelId);
-                                // Execute the SQL query
-                                preparedStatement2.executeUpdate();
-                            }
-
-                            // Insert the ticket number into the ticket_details table
-                            String updateQuery1 = "UPDATE ticket_details SET seat_number = ? WHERE ticket_number = ?";
-                            try (PreparedStatement preparedStatement3 = connection.prepareStatement(updateQuery1)) {
-                                // Set parameters for the prepared statement
-                                preparedStatement3.setString(1, String.valueOf(ticketNumber));
-                                preparedStatement3.setInt(2, ticketNumber); // Assuming ticket_number is the primary key
-                                // Execute the SQL query
-                                preparedStatement3.executeUpdate();
-                            }
-                        } else {
-                            JOptionPane.showMessageDialog(null, "Booking failed. Unable to retrieve ticket number.");
-                        }
-                    }
-                } else {
-                    JOptionPane.showMessageDialog(null, "Booking failed. No rows affected.");
+        if (passengerName.isBlank() || passportNumber.isBlank()) {
+            JOptionPane.showMessageDialog(null, "Enter a name and passport number.");
+            return;
+        }
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement takeSeat = connection.prepareStatement(
+                    "UPDATE travel_details SET available_seats = available_seats - 1 WHERE travel_id = ? AND available_seats > 0")) {
+                takeSeat.setString(1, travelId.trim());
+                if (takeSeat.executeUpdate() == 0) {
+                    connection.rollback();
+                    JOptionPane.showMessageDialog(null, "No seats left, or no flight with that travel ID.");
+                    return;
                 }
             }
-        } catch (SQLException ex) {
-            // Handle any SQL exceptions
-            ex.printStackTrace();
-            JOptionPane.showMessageDialog(null, "Error occurred while booking the ticket: " + ex.getMessage());
-        }
-
-    }
-
-    private void closeConnection() {
-        // Close the connection if it's open
-        try {
-            if (connection != null && !connection.isClosed()) {
-                connection.close();
-                System.out.println("Connection closed."); // Log connection status
+            int ticketNumber;
+            try (PreparedStatement ticket = connection.prepareStatement(
+                    "INSERT INTO ticket_details (passenger_name, passport_number, travel_id, flight_num, seat_number) "
+                            + "SELECT ?, ?, t.travel_id, t.flight_num, "
+                            + "(SELECT COALESCE(MAX(CAST(d.seat_number AS UNSIGNED)), 0) + 1 FROM ticket_details d WHERE d.travel_id = t.travel_id) "
+                            + "FROM travel_details t WHERE t.travel_id = ?",
+                    Statement.RETURN_GENERATED_KEYS)) {
+                ticket.setString(1, passengerName.trim());
+                ticket.setString(2, passportNumber.trim());
+                ticket.setString(3, travelId.trim());
+                ticket.executeUpdate();
+                try (ResultSet keys = ticket.getGeneratedKeys()) {
+                    keys.next();
+                    ticketNumber = keys.getInt(1);
+                }
             }
+            connection.commit();
+            populateFlightTable();
+            JOptionPane.showMessageDialog(null, "Booking confirmed! Ticket Number: " + ticketNumber);
         } catch (SQLException ex) {
-            ex.printStackTrace();
-            JOptionPane.showMessageDialog(null, "Error occurred while closing the connection: " + ex.getMessage());
+            // Closing the connection without a commit undoes the booking
+            JOptionPane.showMessageDialog(null, "Error occurred while booking the ticket: " + ex.getMessage());
         }
     }
 

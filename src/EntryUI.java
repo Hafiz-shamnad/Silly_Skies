@@ -27,10 +27,8 @@ public class EntryUI extends JFrame {
 
     // Load image
     try {
-      // Change "imagePath" to the path where your image is located
-      File imageFile = new File(
-          "/home/anonym8y/Clg_project/Project1-dms/Airline Management/src/Resources/aviation_logo-22 [Converted]-01.png");
-      if (imageFile.exists()) {
+      java.net.URL imageFile = getClass().getResource("/Resources/logo.png");
+      if (imageFile != null) {
         Image originalImage = ImageIO.read(imageFile);
         // Scale the image to desired dimensions
         int scaledWidth = 800; // Adjust width as needed
@@ -44,7 +42,7 @@ public class EntryUI extends JFrame {
         getContentPane().add(imageLabel, BorderLayout.WEST); // Add image label to the content pane
       } else {
         System.err.println(
-            "Image file not found: " + imageFile.getAbsolutePath());
+            "Logo not found. Add the src folder to the class path.");
       }
     } catch (IOException ex) {
       ex.printStackTrace();

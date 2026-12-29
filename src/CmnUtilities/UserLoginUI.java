@@ -4,7 +4,6 @@ import Admin.AdminEntryUI;
 import Jdbc_Connection.*;
 import User.UserEntryUI;
 import java.awt.*;
-import java.io.File;
 import java.io.IOException;
 import java.sql.*;
 import javax.imageio.ImageIO;
@@ -32,10 +31,8 @@ public class UserLoginUI extends JFrame {
 
     // Load image
     try {
-      // Change "imagePath" to the path where your image is located
-      File imageFile = new File(
-          "/home/anonym8y/Clg_project/Project1-dms/Airline Management/src/Resources/aviation_logo-22 [Converted]-white-01.png");
-      if (imageFile.exists()) {
+      java.net.URL imageFile = getClass().getResource("/Resources/logo-white.png");
+      if (imageFile != null) {
         Image originalImage = ImageIO.read(imageFile);
         // Scale the image to desired dimensions
         int scaledWidth = 800; // Adjust width as needed
@@ -51,7 +48,7 @@ public class UserLoginUI extends JFrame {
         gbc.anchor = GridBagConstraints.CENTER;
         leftPanel.add(imageLabel, gbc);
       } else {
-        System.err.println("Image file not found: " + imageFile.getAbsolutePath());
+        System.err.println("Logo not found. Add the src folder to the class path.");
       }
     } catch (IOException ex) {
       ex.printStackTrace();
@@ -120,9 +117,6 @@ public class UserLoginUI extends JFrame {
           String username = usernameField.getText();
           String password = new String(passwordField.getPassword());
 
-          // Perform login authentication logic here
-          // For demonstration, check if username is "admin" and password is "admin"
-
           if (validateUser(username, password)) {
             // Open Admin Entry UI
             dispose(); // Close the login window
@@ -132,8 +126,7 @@ public class UserLoginUI extends JFrame {
               new UserEntryUI().setVisible(true);
             }
           } else {
-            // Open Employee Entry UI
-            dispose(); // Close the login window
+            JOptionPane.showMessageDialog(this, "Wrong username or password.");
           }
         });
 
@@ -143,14 +136,14 @@ public class UserLoginUI extends JFrame {
   }
 
   public static boolean validateUser(String username, String password) {
+    admin = false; // forget the previous user
     // SQL query to retrieve user information based on the provided username
     String sql = "SELECT * FROM users WHERE username = ?";
 
     // Create a PreparedStatement with the SQL query
     try (
-        PreparedStatement preparedStatement = DatabaseConnection
-            .getConnection()
-            .prepareStatement(sql)) {
+        Connection connection = DatabaseConnection.getConnection();
+        PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
       preparedStatement.setString(1, username);
 
       // Execute the query and retrieve the result set
@@ -160,10 +153,8 @@ public class UserLoginUI extends JFrame {
           String storedPassword = resultSet.getString("password");
           String usertype = resultSet.getString("user_type");
           // Compare the stored password with the provided password
-          if (password.equals(storedPassword)) {
-            if (usertype.equals(("admin"))) {
-              admin = true;
-            }
+          if (Passwords.matches(password, storedPassword)) {
+            admin = "admin".equals(usertype);
             return true;
           }
         }

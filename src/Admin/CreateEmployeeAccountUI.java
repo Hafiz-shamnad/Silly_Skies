@@ -90,21 +90,13 @@ public class CreateEmployeeAccountUI extends JFrame {
           String name = nameField.getText();
           String emId = emIdField.getText();
           String password = new String(passwordField.getPassword());
-          String sql = "INSERT INTO employees (employee_id, name, password) " +
-              "VALUES (\"" +
-              emId +
-              "\", \"" +
-              name +
-              "\", \"" +
-              password +
-              '"' +
-              ");";
-
-          System.out.println(sql);
-          // Try-with-resources to automatically close resources
-          try (Statement statement = getConnection().createStatement()) {
-            // Execute the INSERT query
-            int rowsAffected = statement.executeUpdate(sql);
+          String sql = "INSERT INTO employees (employee_id, name, password) VALUES (?, ?, ?)";
+          try (Connection connection = getConnection();
+              PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, emId);
+            statement.setString(2, name);
+            statement.setString(3, CmnUtilities.Passwords.hash(password));
+            int rowsAffected = statement.executeUpdate();
 
             // Check if any rows were affected
             if (rowsAffected > 0) {
@@ -120,8 +112,7 @@ public class CreateEmployeeAccountUI extends JFrame {
               System.out.println("Failed to insert data.");
             }
           } catch (SQLException ex) {
-            ex.printStackTrace();
-            // Handle SQL exceptions
+            JOptionPane.showMessageDialog(null, "Could not create the account: " + ex.getMessage());
           }
         });
 

@@ -130,7 +130,7 @@ public class EditPassengerInfoUI extends JFrame {
       String flightNumber,
       String seatNumber) {
     try (Connection connection = DatabaseConnection.getConnection()) {
-      String query = "UPDATE ticket_details SET flight_number = ?, seat_number = ? WHERE name = ?";
+      String query = "UPDATE ticket_details SET flight_num = ?, seat_number = ? WHERE passenger_name = ?";
       try (PreparedStatement statement = connection.prepareStatement(query)) {
         statement.setString(1, flightNumber);
         statement.setString(2, seatNumber);

@@ -28,10 +28,8 @@ public class EmployeeLoginUI extends JFrame {
 
     // Load image
     try {
-      // Change "imagePath" to the path where your image is located
-      File imageFile = new File(
-          "/home/anonym8y/Clg_project/Project1-dms/Airline Management/src/Resources/aviation_logo-22 [Converted]-white-01.png");
-      if (imageFile.exists()) {
+      java.net.URL imageFile = getClass().getResource("/Resources/logo-white.png");
+      if (imageFile != null) {
         Image originalImage = ImageIO.read(imageFile);
         // Scale the image to desired dimensions
         int scaledWidth = 800; // Adjust width as needed
@@ -47,7 +45,7 @@ public class EmployeeLoginUI extends JFrame {
         gbc.anchor = GridBagConstraints.CENTER;
         leftPanel.add(imageLabel, gbc);
       } else {
-        System.err.println("Image file not found: " + imageFile.getAbsolutePath());
+        System.err.println("Logo not found. Add the src folder to the class path.");
       }
     } catch (IOException ex) {
       ex.printStackTrace();
@@ -105,15 +103,13 @@ public class EmployeeLoginUI extends JFrame {
           String emId = employeeField.getText();
           String password = new String(passwordField.getPassword());
 
-          // Perform login authentication logic here
-          // For demonstration, check if username is "admin" and password is "admin"
 
           if (validateUser(emId, password)) {
             // Open Admin Entry UI
             dispose(); // Close the login window
             new EmployeeEntryUI().setVisible(true);
           } else {
-            dispose();
+            JOptionPane.showMessageDialog(this, "Wrong employee ID or password.");
           }
         });
   }
@@ -123,9 +119,8 @@ public class EmployeeLoginUI extends JFrame {
     String sql = "SELECT * FROM employees WHERE employee_id = ?";
     // Create a PreparedStatement with the SQL query
     try (
-        PreparedStatement preparedStatement = DatabaseConnection
-            .getConnection()
-            .prepareStatement(sql)) {
+        Connection connection = DatabaseConnection.getConnection();
+        PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
       preparedStatement.setString(1, username);
 
       // Execute the query and retrieve the result set
@@ -133,7 +128,7 @@ public class EmployeeLoginUI extends JFrame {
         if (resultSet.next()) {
           // Retrieve the password stored in the database
           String storedPassword = resultSet.getString("password");
-          if (password.equals(storedPassword)) {
+          if (Passwords.matches(password, storedPassword)) {
             return true;
           }
         }

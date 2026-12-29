@@ -141,33 +141,15 @@ public class CreateAccountUI extends JFrame {
           String address = addressField.getText();
           String passportNumber = passportNumberField.getText();
 
-          String sql = "INSERT INTO users (username, password, user_type, email, house_address , passport_number)\n" +
-              "VALUES (" +
-              '"' +
-              name +
-              '"' +
-              ", " +
-              '"' +
-              password +
-              '"' +
-              ", 'user', " +
-              '"' +
-              email +
-              '"' +
-              ", " +
-              '"' +
-              address +
-              '"' +
-              ", " +
-              '"' +
-              passportNumber +
-              '"' +
-              ");\n";
-          System.out.println(sql);
-          // Try-with-resources to automatically close resources
-          try (Statement statement = getConnection().createStatement()) {
-            // Execute the INSERT query
-            int rowsAffected = statement.executeUpdate(sql);
+          String sql = "INSERT INTO users (username, password, user_type, email, house_address, passport_number) VALUES (?, ?, 'user', ?, ?, ?)";
+          try (Connection connection = getConnection();
+              PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, name);
+            statement.setString(2, Passwords.hash(password));
+            statement.setString(3, email);
+            statement.setString(4, address);
+            statement.setString(5, passportNumber);
+            int rowsAffected = statement.executeUpdate();
 
             // Check if any rows were affected
             if (rowsAffected > 0) {
@@ -184,8 +166,7 @@ public class CreateAccountUI extends JFrame {
               System.out.println("Failed to insert data.");
             }
           } catch (SQLException ex) {
-            ex.printStackTrace();
-            // Handle SQL exceptions
+            JOptionPane.showMessageDialog(null, "Could not create the account: " + ex.getMessage());
           }
         });
 
