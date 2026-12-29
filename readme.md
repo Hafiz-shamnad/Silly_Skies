@@ -112,7 +112,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - Java and MySQL for providing the foundational technologies for this project.
 
 ## Contact
-For any inquiries or issues, please contact us at [support@sillyskies.com](mailto:haafizshamnad@gmail.com).
+For any inquiries or issues, please contact us at [connectme.hafiz@gmail.com](mailto:connectme.hafiz@gmail.com).
 
 ---
 
